@@ -1,0 +1,324 @@
+{
+ "actions": [],
+ "allow_rename": 1,
+ "autoname": "naming_series:",
+ "creation": "2026-08-25 10:45:29.977766",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "naming_series",
+  "date_of_visit",
+  "patient_unique_id",
+  "patient_name",
+  "area_name",
+  "area_code",
+  "village_name",
+  "village_code",
+  "age_days",
+  "age_months",
+  "age_years",
+  "total_age",
+  "patient_sex",
+  "diagnosis_1",
+  "diag_code_1",
+  "diagnosis_2",
+  "diag_code_2",
+  "diagnosis_3",
+  "diag_code_3",
+  "diagnosis_4",
+  "diag_code_4",
+  "physiotherapy_diag",
+  "diag_code_5",
+  "dental_diagnosis",
+  "diag_code_6",
+  "patient_referred",
+  "patient_referred_where",
+  "patient_newly_diag",
+  "followup_hypertension",
+  "followup_diabetes",
+  "followup_chronic_disease",
+  "medicines",
+  "census_section",
+  "census_match",
+  "matched_member_name",
+  "matched_member_age",
+  "match_confidence",
+  "match_status"
+ ],
+ "fields": [
+  {
+   "default": "MMU-REC-.YYYY.-.#####",
+   "fieldname": "naming_series",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Naming Series",
+   "options": "MMU-REC-.YYYY.-.#####",
+   "reqd": 1
+  },
+  {
+   "fieldname": "date_of_visit",
+   "fieldtype": "Date",
+   "in_list_view": 1,
+   "label": "Date of Visit",
+   "reqd": 1
+  },
+  {
+   "fieldname": "patient_unique_id",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Patient Unique ID",
+   "reqd": 1
+  },
+  {
+   "fieldname": "patient_name",
+   "fieldtype": "Data",
+   "label": "Patient Name"
+  },
+  {
+   "fieldname": "area_name",
+   "fieldtype": "Data",
+   "label": "Area Name"
+  },
+  {
+   "fieldname": "area_code",
+   "fieldtype": "Int",
+   "label": "Area Code",
+   "default": "0"
+  },
+  {
+   "fieldname": "village_name",
+   "fieldtype": "Data",
+   "label": "Village Name"
+  },
+  {
+   "fieldname": "village_code",
+   "fieldtype": "Int",
+   "label": "Village Code",
+   "default": "0"
+  },
+  {
+   "default": "0",
+   "fieldname": "age_days",
+   "fieldtype": "Int",
+   "label": "Age Days"
+  },
+  {
+   "default": "0",
+   "fieldname": "age_months",
+   "fieldtype": "Int",
+   "label": "Age Months"
+  },
+  {
+   "default": "0",
+   "fieldname": "age_years",
+   "fieldtype": "Int",
+   "label": "Age Years"
+  },
+  {
+   "default": "0.0",
+   "fieldname": "total_age",
+   "fieldtype": "Float",
+   "label": "Total Age in Years"
+  },
+  {
+   "fieldname": "patient_sex",
+   "fieldtype": "Select",
+   "label": "Patient Sex",
+   "options": "\nMale\nFemale\nOther"
+  },
+  {
+   "fieldname": "diagnosis_1",
+   "fieldtype": "Data",
+   "label": "Diagnosis 1"
+  },
+  {
+   "default": "0",
+   "fieldname": "diag_code_1",
+   "fieldtype": "Int",
+   "label": "Diagnosis 1 Code"
+  },
+  {
+   "fieldname": "diagnosis_2",
+   "fieldtype": "Data",
+   "label": "Diagnosis 2"
+  },
+  {
+   "default": "0",
+   "fieldname": "diag_code_2",
+   "fieldtype": "Int",
+   "label": "Diagnosis 2 Code"
+  },
+  {
+   "fieldname": "diagnosis_3",
+   "fieldtype": "Data",
+   "label": "Diagnosis 3"
+  },
+  {
+   "default": "0",
+   "fieldname": "diag_code_3",
+   "fieldtype": "Int",
+   "label": "Diagnosis 3 Code"
+  },
+  {
+   "fieldname": "diagnosis_4",
+   "fieldtype": "Data",
+   "label": "Diagnosis 4"
+  },
+  {
+   "default": "0",
+   "fieldname": "diag_code_4",
+   "fieldtype": "Int",
+   "label": "Diagnosis 4 Code"
+  },
+  {
+   "fieldname": "physiotherapy_diag",
+   "fieldtype": "Data",
+   "label": "Physiotherapy Diagnosis"
+  },
+  {
+   "default": "0",
+   "fieldname": "diag_code_5",
+   "fieldtype": "Int",
+   "label": "Physiotherapy Diag Code"
+  },
+  {
+   "fieldname": "dental_diagnosis",
+   "fieldtype": "Data",
+   "label": "Dental Diagnosis"
+  },
+  {
+   "default": "0",
+   "fieldname": "diag_code_6",
+   "fieldtype": "Int",
+   "label": "Dental Diagnosis Code"
+  },
+  {
+   "fieldname": "patient_referred",
+   "fieldtype": "Select",
+   "label": "Patient Referred",
+   "options": "\nNo\nNot Applicable\nSEARCH\nGovt. Hospital Gadchiroli\nOther Govt. Hospital\nPrivate Gadchiroli hospital\nOther Private Hospital\nSEARCH Surgery"
+  },
+  {
+   "fieldname": "patient_referred_where",
+   "fieldtype": "Data",
+   "label": "Patient Referred Where"
+  },
+  {
+   "fieldname": "patient_newly_diag",
+   "fieldtype": "Select",
+   "label": "Patient Newly Diagnosed",
+   "options": "\nYes\nNo"
+  },
+  {
+   "fieldname": "followup_hypertension",
+   "fieldtype": "Select",
+   "label": "Follow-up: Hypertension",
+   "options": "\nYes\nNO"
+  },
+  {
+   "fieldname": "followup_diabetes",
+   "fieldtype": "Select",
+   "label": "Follow-up: Diabetes",
+   "options": "\nYes\nNO"
+  },
+  {
+   "fieldname": "followup_chronic_disease",
+   "fieldtype": "Select",
+   "label": "Follow-up: Chronic Disease",
+   "options": "\nYes\nNO"
+  },
+  {
+   "fieldname": "medicines",
+   "fieldtype": "Table",
+   "label": "Medicines",
+   "options": "MMU Patient Record Medicine"
+  },
+  {
+   "fieldname": "census_section",
+   "fieldtype": "Section Break",
+   "label": "Census Matching"
+  },
+  {
+   "fieldname": "census_match",
+   "fieldtype": "Link",
+   "label": "Matched Census Household",
+   "options": "Census Household"
+  },
+  {
+   "fieldname": "matched_member_name",
+   "fieldtype": "Data",
+   "label": "Matched Member Name",
+   "read_only": 1
+  },
+  {
+   "fieldname": "matched_member_age",
+   "fieldtype": "Int",
+   "label": "Matched Member Age",
+   "read_only": 1
+  },
+  {
+   "fieldname": "match_confidence",
+   "fieldtype": "Float",
+   "label": "Match Confidence (%)"
+  },
+  {
+   "default": "Unmatched",
+   "fieldname": "match_status",
+   "fieldtype": "Select",
+   "label": "Match Status",
+   "options": "Unmatched\nAuto-Matched\nMultiple Matches\nManually Verified"
+  }
+ ],
+ "grid_page_length": 50,
+ "index_web_pages_for_search": 1,
+ "links": [],
+ "modified": "2026-08-25 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "MMU",
+ "name": "MMU Patient Record",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 0,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "MMU Operator",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "MMU Supervisor",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "row_format": "Dynamic",
+ "rows_threshold_for_grid_search": 20,
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": []
+}

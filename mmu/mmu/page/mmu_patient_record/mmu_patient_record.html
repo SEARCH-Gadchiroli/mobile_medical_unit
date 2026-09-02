@@ -1,0 +1,297 @@
+<div class="mmu-patient-container">
+    <div class="mmu-workspace-header" style="display: flex; align-items: center; gap: 14px;">
+        <img src="/assets/referral/images/search-logo.jpg" alt="SEARCH Logo" style="width: 44px; height: 44px; border-radius: 10px; border: 1px solid #e2e8f0; object-fit: contain; background: white; padding: 2px; box-shadow: 0 1px 3px rgba(0,0,0,0.06);" />
+        <div>
+            <h2 style="margin: 0; font-size: 1.35rem; font-weight: 700;">MMU Clinical Workspace</h2>
+            <p class="text-muted" style="margin: 2px 0 0 0; font-size: 0.85rem;">Mobile Medical Unit — Patient Register (from 7.7.2026)</p>
+        </div>
+    </div>
+
+    <!-- Active Record Badge -->
+    <div id="active-record-badge" class="active-badge hidden">
+        <span class="badge-label">Active Record:</span>
+        <span id="active-record-id" class="badge-value"></span>
+        <button id="clear-modify-mode" class="btn btn-xs btn-outline-danger" title="Exit Edit Mode">
+            <i class="fa fa-times"></i>
+        </button>
+    </div>
+
+    <!-- Action Buttons — top bar -->
+    <div class="mmu-action-bar">
+        <button type="button" id="btn-modify" class="mmu-btn btn-modify" title="Load an existing record to edit">Modify</button>
+        <button type="button" id="btn-save"   class="mmu-btn btn-save"   title="Save new or updated record">Save</button>
+        <button type="button" id="btn-reset"  class="mmu-btn btn-reset"  title="Reset and clear all inputs">Reset</button>
+        <button type="button" id="btn-delete" class="mmu-btn btn-delete" title="Delete the current active record">Delete</button>
+    </div>
+
+    <!-- Record Form Panel -->
+    <div class="mmu-panels-wrapper">
+        <div class="mmu-panel mmu-record-panel">
+            <div class="mmu-panel-header record-header">
+                <h3>MMU Patient Record</h3>
+            </div>
+            <div class="mmu-panel-body">
+                <form id="patient-record-form">
+
+                    <!-- Date of Visit -->
+                    <div class="mmu-form-row">
+                        <label for="date_of_visit">Date of visit</label>
+                        <div class="date-input-wrapper">
+                            <input type="date" id="date_of_visit" name="date_of_visit" class="mmu-input" required>
+                        </div>
+                    </div>
+
+                    <!-- Patient Unique ID -->
+                    <div class="mmu-form-row">
+                        <label for="patient_unique_id">Patient Unique ID</label>
+                        <div class="autocomplete-wrapper" style="display: flex; gap: 6px; align-items: center;">
+                            <input type="text" id="patient_unique_id" name="patient_unique_id" placeholder="e.g. KEH/01, DUR/03" class="mmu-input" autocomplete="off" required style="flex: 1;">
+                            <button type="button" id="btn-auto-patient-id" class="btn btn-xs btn-outline-secondary" title="Auto-generate next ID for selected village" style="height: 36px; padding: 0 10px; white-space: nowrap;">
+                                <i class="fa fa-magic"></i> Auto ID
+                            </button>
+                            <div id="patient-autocomplete-results" class="autocomplete-dropdown hidden"></div>
+                        </div>
+                    </div>
+
+                    <!-- Area Name -->
+                    <div class="mmu-form-row">
+                        <label for="area_name">Area name</label>
+                        <select id="area_name" name="area_name" class="mmu-input mmu-select">
+                            <option value="">Select Area</option>
+                        </select>
+                        <input type="hidden" id="area_code" name="area_code" value="0">
+                    </div>
+
+                    <!-- Village Name (cascades from area) -->
+                    <div class="mmu-form-row">
+                        <label for="village_name">Village name</label>
+                        <select id="village_name" name="village_name" class="mmu-input mmu-select">
+                            <option value="">Select Village</option>
+                        </select>
+                        <input type="hidden" id="village_code" name="village_code" value="0">
+                    </div>
+
+                    <!-- Patient Name -->
+                    <div class="mmu-form-row">
+                        <label for="patient_name">Patient name</label>
+                        <input type="text" id="patient_name" name="patient_name" placeholder="Patient full name" class="mmu-input" required>
+                    </div>
+
+                    <!-- Patient Age -->
+                    <div class="mmu-form-row age-row">
+                        <label>Patient age</label>
+                        <div class="age-inputs-container">
+                            <div class="age-field">
+                                <span class="age-sublabel">day</span>
+                                <input type="number" id="age_days" name="age_days" value="0" min="0" max="31" class="mmu-input age-num-input">
+                            </div>
+                            <div class="age-field">
+                                <span class="age-sublabel">month</span>
+                                <input type="number" id="age_months" name="age_months" value="0" min="0" max="11" class="mmu-input age-num-input">
+                            </div>
+                            <div class="age-field">
+                                <span class="age-sublabel">year</span>
+                                <input type="number" id="age_years" name="age_years" value="0" min="0" class="mmu-input age-num-input">
+                            </div>
+                            <div class="age-field total-age-field">
+                                <span class="age-sublabel">total age in years</span>
+                                <input type="number" id="total_age" name="total_age" value="0" class="mmu-input total-age-input" readonly>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Patient Sex -->
+                    <div class="mmu-form-row">
+                        <label for="patient_sex">Patient Sex</label>
+                        <select id="patient_sex" name="patient_sex" class="mmu-input mmu-select">
+                            <option value="">Select Gender</option>
+                            <option value="Male">Male</option>
+                            <option value="Female">Female</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+
+                    <!-- Diagnosis 1 -->
+                    <div class="mmu-form-row">
+                        <label for="diagnosis_1">Diagnosis 1</label>
+                        <div class="diag-search-wrapper autocomplete-wrapper">
+                            <input type="text" id="diagnosis_1" name="diagnosis_1" placeholder="Search Diagnosis..." class="mmu-input diagnosis-input" autocomplete="off" data-code-field="diag_code_1">
+                            <div class="autocomplete-dropdown hidden"></div>
+                        </div>
+                        <input type="hidden" id="diag_code_1" name="diag_code_1" value="0">
+                    </div>
+
+                    <!-- Diagnosis 2 -->
+                    <div class="mmu-form-row">
+                        <label for="diagnosis_2">Diagnosis 2</label>
+                        <div class="diag-search-wrapper autocomplete-wrapper">
+                            <input type="text" id="diagnosis_2" name="diagnosis_2" placeholder="Search Diagnosis..." class="mmu-input diagnosis-input" autocomplete="off" data-code-field="diag_code_2">
+                            <div class="autocomplete-dropdown hidden"></div>
+                        </div>
+                        <input type="hidden" id="diag_code_2" name="diag_code_2" value="0">
+                    </div>
+
+                    <!-- Diagnosis 3 -->
+                    <div class="mmu-form-row">
+                        <label for="diagnosis_3">Diagnosis 3</label>
+                        <div class="diag-search-wrapper autocomplete-wrapper">
+                            <input type="text" id="diagnosis_3" name="diagnosis_3" placeholder="Search Diagnosis..." class="mmu-input diagnosis-input" autocomplete="off" data-code-field="diag_code_3">
+                            <div class="autocomplete-dropdown hidden"></div>
+                        </div>
+                        <input type="hidden" id="diag_code_3" name="diag_code_3" value="0">
+                    </div>
+
+                    <!-- Diagnosis 4 -->
+                    <div class="mmu-form-row">
+                        <label for="diagnosis_4">Diagnosis 4</label>
+                        <div class="diag-search-wrapper autocomplete-wrapper">
+                            <input type="text" id="diagnosis_4" name="diagnosis_4" placeholder="Search Diagnosis..." class="mmu-input diagnosis-input" autocomplete="off" data-code-field="diag_code_4">
+                            <div class="autocomplete-dropdown hidden"></div>
+                        </div>
+                        <input type="hidden" id="diag_code_4" name="diag_code_4" value="0">
+                    </div>
+
+                    <!-- Dental Diagnosis -->
+                    <div class="mmu-form-row">
+                        <label for="dental_diagnosis">Dental diagnosis</label>
+                        <div class="diag-search-wrapper autocomplete-wrapper">
+                            <input type="text" id="dental_diagnosis" name="dental_diagnosis" placeholder="Search Dental Diagnosis..." class="mmu-input diagnosis-input" autocomplete="off" data-code-field="diag_code_6">
+                            <div class="autocomplete-dropdown hidden"></div>
+                        </div>
+                        <input type="hidden" id="diag_code_6" name="diag_code_6" value="0">
+                    </div>
+
+                    <!-- Patient Referred -->
+                    <div class="mmu-form-row">
+                        <label for="patient_referred">Patient referred</label>
+                        <select id="patient_referred" name="patient_referred" class="mmu-input mmu-select">
+                            <option value="">Select</option>
+                            <option value="No">No</option>
+                            <option value="Not Applicable">Not Applicable</option>
+                            <option value="SEARCH">SEARCH</option>
+                            <option value="Govt. Hospital Gadchiroli">Govt. Hospital Gadchiroli</option>
+                            <option value="Other Govt. Hospital">Other Govt. Hospital</option>
+                            <option value="Private Gadchiroli hospital">Private Gadchiroli hospital</option>
+                            <option value="Other Private Hospital">Other Private Hospital</option>
+                            <option value="SEARCH Surgery">SEARCH Surgery</option>
+                        </select>
+                    </div>
+
+                    <!-- Patient Referred Where (conditional) -->
+                    <div class="mmu-form-row" id="referred-where-row" style="display:none;">
+                        <label for="patient_referred_where">Patient referred where</label>
+                        <input type="text" id="patient_referred_where" name="patient_referred_where" placeholder="Hospital or Clinic" class="mmu-input">
+                    </div>
+
+                    <!-- Patient Newly Diagnosed -->
+                    <div class="mmu-form-row">
+                        <label for="patient_newly_diag">Patient newly diag.</label>
+                        <select id="patient_newly_diag" name="patient_newly_diag" class="mmu-input mmu-select">
+                            <option value="">Select</option>
+                            <option value="Yes">Yes</option>
+                            <option value="No">No</option>
+                        </select>
+                    </div>
+
+                    <!-- Patient Followup — 3 columns -->
+                    <div class="mmu-form-row followup-row">
+                        <label>Patient followup</label>
+                        <div class="followup-grid">
+                            <div class="followup-col">
+                                <span class="followup-sublabel">Hypertension</span>
+                                <select id="followup_hypertension" name="followup_hypertension" class="mmu-input mmu-select followup-select">
+                                    <option value="NO">NO</option>
+                                    <option value="Yes">Yes</option>
+                                </select>
+                            </div>
+                            <div class="followup-col">
+                                <span class="followup-sublabel">Diabetes</span>
+                                <select id="followup_diabetes" name="followup_diabetes" class="mmu-input mmu-select followup-select">
+                                    <option value="NO">NO</option>
+                                    <option value="Yes">Yes</option>
+                                </select>
+                            </div>
+                            <div class="followup-col">
+                                <span class="followup-sublabel">Chronic dis.</span>
+                                <select id="followup_chronic_disease" name="followup_chronic_disease" class="mmu-input mmu-select followup-select">
+                                    <option value="NO">NO</option>
+                                    <option value="Yes">Yes</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Census Matching Section -->
+                    <div class="mmu-census-section">
+                        <div class="census-header">
+                            <span class="census-title"><i class="fa fa-users"></i> Census Matching</span>
+                            <span id="census-match-status-badge" class="census-badge badge-unmatched">Unmatched</span>
+                        </div>
+                        <div class="census-details-card" id="census-details-card">
+                            <div class="census-info-grid">
+                                <div><span class="census-label">Household:</span> <strong id="census-matched-household">—</strong></div>
+                                <div><span class="census-label">Member:</span> <strong id="census-matched-name">—</strong></div>
+                                <div><span class="census-label">Age:</span> <strong id="census-matched-age">—</strong></div>
+                                <div><span class="census-label">Confidence:</span> <strong id="census-matched-confidence">—</strong></div>
+                            </div>
+                        </div>
+                        <div class="census-actions">
+                            <button type="button" id="btn-find-census" class="btn btn-xs btn-outline-primary">
+                                <i class="fa fa-search"></i> Check / Find Census Matches
+                            </button>
+                            <button type="button" id="btn-clear-census" class="btn btn-xs btn-outline-secondary hidden">
+                                <i class="fa fa-times"></i> Clear Match
+                            </button>
+                        </div>
+                        <!-- Hidden inputs to store state in the form -->
+                        <input type="hidden" id="census_match" name="census_match" value="">
+                        <input type="hidden" id="matched_member_name" name="matched_member_name" value="">
+                        <input type="hidden" id="matched_member_age" name="matched_member_age" value="0">
+                        <input type="hidden" id="match_confidence" name="match_confidence" value="0">
+                        <input type="hidden" id="match_status" name="match_status" value="Unmatched">
+                    </div>
+
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Dialog for Searching Records (Modify Mode) -->
+<div id="mmu-search-modal" class="mmu-modal hidden">
+    <div class="mmu-modal-content">
+        <div class="mmu-modal-header">
+            <h4>Select Record to Modify</h4>
+            <span class="mmu-modal-close">&times;</span>
+        </div>
+        <div class="mmu-modal-body">
+            <div class="form-group">
+                <input type="text" id="mmu-record-search-input" class="form-control" placeholder="Search by Record ID, Patient ID, Patient Name, Area or Village...">
+            </div>
+            <div id="mmu-search-results-list" class="mmu-results-list">
+                <p class="text-muted text-center py-3">Type to search records...</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Dialog for Census Matches -->
+<div id="mmu-census-modal" class="mmu-modal hidden">
+    <div class="mmu-modal-content" style="max-width: 800px;">
+        <div class="mmu-modal-header">
+            <h4 id="mmu-census-modal-title">Census Matches</h4>
+            <span class="mmu-census-modal-close mmu-modal-close">&times;</span>
+        </div>
+        <div class="mmu-modal-body">
+            <div id="mmu-census-patient-summary" class="census-patient-summary"></div>
+            <div id="mmu-census-results-table-container" style="overflow-x: auto;">
+                <p class="text-muted text-center py-3">Searching census records...</p>
+            </div>
+        </div>
+        <div class="mmu-modal-footer" style="display: flex; justify-content: flex-end; gap: 8px; padding: 12px 16px; border-top: 1px solid #e2e8f0;">
+            <button type="button" id="btn-confirm-page-census" class="btn btn-primary btn-sm">Confirm Selected Match</button>
+            <button type="button" class="btn btn-default btn-sm mmu-census-modal-close">Cancel</button>
+        </div>
+    </div>
+</div>
+

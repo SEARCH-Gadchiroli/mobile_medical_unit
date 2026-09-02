@@ -1,0 +1,875 @@
+{% extends "templates/web.html" %}
+
+{% block title %}MMU Patient Records — SEARCH{% endblock %}
+
+{% block head_include %}
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+    /* ── Color Theme and Variables ────────────────────────────── */
+    :root {
+        --bg-primary: #f8fafc;
+        --bg-card: #ffffff;
+        --border-color: #e2e8f0;
+        --text-primary: #0f172a;
+        --text-secondary: #475569;
+        --text-muted: #94a3b8;
+        --topbar-bg: #ffffff;
+        --user-pill-bg: #f1f5f9;
+        --modal-bg: #ffffff;
+        --modal-footer-bg: #f8fafc;
+
+        --brand-red: #dc2626;
+        --brand-red-hover: #b91c1c;
+        --brand-red-light: #fee2e2;
+        --status-new-bg: #dbeafe;
+        --status-new-text: #1e40af;
+        --status-ht-bg: #fee2e2;
+        --status-ht-text: #991b1b;
+        --status-dm-bg: #fef9c3;
+        --status-dm-text: #854d0e;
+        --status-chr-bg: #ede9fe;
+        --status-chr-text: #5b21b6;
+    }
+
+    [data-theme="dark"] {
+        --bg-primary: #0f172a;
+        --bg-card: #1e293b;
+        --border-color: #334155;
+        --text-primary: #f8fafc;
+        --text-secondary: #cbd5e1;
+        --text-muted: #64748b;
+        --topbar-bg: #1e293b;
+        --user-pill-bg: #334155;
+        --modal-bg: #1e293b;
+        --modal-footer-bg: #111827;
+
+        --brand-red: #f87171;
+        --brand-red-hover: #ef4444;
+        --brand-red-light: #450a0a;
+        --status-new-bg: #1e3a5f;
+        --status-new-text: #93c5fd;
+        --status-ht-bg: #7f1d1d;
+        --status-ht-text: #fca5a5;
+        --status-dm-bg: #451a03;
+        --status-dm-text: #fde68a;
+        --status-chr-bg: #3b0764;
+        --status-chr-text: #c4b5fd;
+    }
+
+    body {
+        background: var(--bg-primary) !important;
+        font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
+        color: var(--text-primary);
+        transition: background 0.3s, color 0.3s;
+    }
+
+    .page-header, .breadcrumb, .navbar { display: none !important; }
+
+    #mmu-root {
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+    }
+
+    /* ── Topbar ──────────────────────────────────────────────── */
+    .p-topbar {
+        background: var(--topbar-bg);
+        border-bottom: 1px solid var(--border-color);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 32px;
+        height: 70px;
+        flex-shrink: 0;
+        box-shadow: 0 1px 3px 0 rgba(0,0,0,0.05);
+        transition: background 0.3s, border-color 0.3s;
+        backdrop-filter: blur(8px);
+    }
+
+    .p-topbar-left {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+    }
+
+    .btn-back-portal {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 40px;
+        height: 40px;
+        border-radius: 12px;
+        border: 1px solid var(--border-color);
+        background: var(--bg-card);
+        color: var(--text-secondary);
+        text-decoration: none;
+        transition: all 0.2s cubic-bezier(0.4,0,0.2,1);
+        font-size: 18px;
+    }
+
+    .btn-back-portal:hover {
+        background: var(--user-pill-bg);
+        color: var(--text-primary);
+        transform: translateX(-2px);
+    }
+
+    .p-org-logo {
+        width: 38px;
+        height: 38px;
+        border-radius: 50%;
+        object-fit: cover;
+        flex-shrink: 0;
+        border: 1px solid var(--border-color);
+        background: #ffffff;
+    }
+
+    .p-page-title {
+        font-size: 18px;
+        font-weight: 700;
+        color: var(--text-primary);
+        margin: 0;
+        letter-spacing: -0.025em;
+    }
+
+    .p-topbar-right {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+    }
+
+    .p-user-pill {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 14px 6px 6px;
+        background: var(--user-pill-bg);
+        border-radius: 20px;
+        border: 1px solid var(--border-color);
+        transition: background 0.3s, border-color 0.3s;
+    }
+
+    .p-avatar {
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--text-secondary);
+    }
+
+    .p-user-name {
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--text-secondary);
+    }
+
+    .p-logout {
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--text-secondary);
+        text-decoration: none;
+        padding: 8px 18px;
+        border: 1px solid var(--border-color);
+        border-radius: 10px;
+        background: var(--bg-card);
+        transition: all 0.2s;
+    }
+
+    .p-logout:hover {
+        background: var(--user-pill-bg);
+        color: var(--text-primary);
+        border-color: var(--text-muted);
+    }
+
+    .btn-theme-toggle {
+        background: var(--user-pill-bg);
+        border: 1px solid var(--border-color);
+        border-radius: 10px;
+        width: 38px;
+        height: 38px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        font-size: 16px;
+        transition: all 0.2s;
+    }
+    .btn-theme-toggle:hover { background: var(--border-color); transform: scale(1.05); }
+
+    /* ── Main Layout ──────────────────────────────────────────── */
+    .p-main {
+        flex: 1;
+        padding: 32px;
+        max-width: 1440px;
+        margin: 0 auto;
+        width: 100%;
+        box-sizing: border-box;
+    }
+
+    /* ── Card/Section Container ────────────────────────────────── */
+    .p-card {
+        background: var(--bg-card);
+        border: 1px solid var(--border-color);
+        border-radius: 20px;
+        box-shadow: 0 4px 20px -2px rgba(0,0,0,0.03), 0 2px 8px -1px rgba(0,0,0,0.02);
+        margin-bottom: 28px;
+        padding: 28px;
+        transition: background 0.3s, border-color 0.3s;
+    }
+
+    /* ── Search & Actions Bar ──────────────────────────────────── */
+    .search-actions-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        background: var(--bg-card);
+        border: 1px solid var(--border-color);
+        border-radius: 16px;
+        padding: 16px 24px;
+        margin-bottom: 24px;
+        box-shadow: 0 4px 20px -2px rgba(0,0,0,0.03);
+        transition: background 0.3s, border-color 0.3s;
+    }
+
+    .search-input-wrapper {
+        position: relative;
+        flex: 1;
+        max-width: 480px;
+    }
+
+    .search-icon {
+        position: absolute;
+        left: 16px;
+        top: 50%;
+        transform: translateY(-50%);
+        font-size: 16px;
+        color: var(--text-muted);
+        pointer-events: none;
+    }
+
+    .search-control {
+        width: 100%;
+        height: 46px;
+        padding: 0 16px 0 44px;
+        background: var(--bg-primary);
+        border: 1px solid var(--border-color);
+        border-radius: 12px;
+        font-size: 14px;
+        color: var(--text-primary);
+        outline: none;
+        transition: all 0.2s;
+    }
+
+    .search-control:focus {
+        border-color: var(--brand-red);
+        box-shadow: 0 0 0 3px rgba(220,38,38,0.12);
+        background: var(--bg-card);
+    }
+
+    .actions-buttons-wrapper {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .btn-trigger-drawer {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        height: 46px;
+        padding: 0 20px;
+        background: var(--bg-primary);
+        border: 1px solid var(--border-color);
+        border-radius: 12px;
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--text-secondary);
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+
+    .btn-trigger-drawer:hover { background: var(--border-color); color: var(--text-primary); }
+
+    .filter-count-badge {
+        background: var(--brand-red);
+        color: #ffffff;
+        font-size: 11px;
+        font-weight: 700;
+        padding: 2px 7px;
+        border-radius: 10px;
+        margin-left: 2px;
+    }
+
+    .btn-reset-filters {
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--text-muted);
+        text-decoration: none;
+        transition: color 0.2s;
+    }
+
+    .btn-reset-filters:hover { color: var(--brand-red); }
+
+    .btn-new-record {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        height: 46px;
+        padding: 0 20px;
+        background: var(--brand-red);
+        color: #ffffff;
+        border: none;
+        border-radius: 12px;
+        font-size: 14px;
+        font-weight: 600;
+        text-decoration: none;
+        transition: all 0.2s;
+        box-shadow: 0 4px 6px -1px rgba(220,38,38,0.25);
+    }
+    .btn-new-record:hover { background: var(--brand-red-hover); transform: translateY(-1px); color: #fff; }
+
+    /* ── Offcanvas Filter Drawer ──────────────────────────────── */
+    .filter-drawer-backdrop {
+        position: fixed;
+        inset: 0;
+        background: rgba(15,23,42,0.4);
+        backdrop-filter: blur(4px);
+        z-index: 1000;
+        opacity: 0;
+        visibility: hidden;
+        transition: all 0.3s cubic-bezier(0.4,0,0.2,1);
+    }
+
+    .filter-drawer-backdrop.active { opacity: 1; visibility: visible; }
+
+    .filter-drawer {
+        position: fixed;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        width: 360px;
+        background: var(--bg-card);
+        border-left: 1px solid var(--border-color);
+        z-index: 1001;
+        box-shadow: -10px 0 30px -10px rgba(0,0,0,0.15);
+        display: flex;
+        flex-direction: column;
+        transform: translateX(100%);
+        visibility: hidden;
+        transition: all 0.3s cubic-bezier(0.4,0,0.2,1);
+    }
+
+    .filter-drawer.active { transform: translateX(0); visibility: visible; }
+
+    .drawer-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 24px 28px;
+        border-bottom: 1px solid var(--border-color);
+    }
+
+    .drawer-title { font-size: 18px; font-weight: 700; color: var(--text-primary); margin: 0; }
+
+    .btn-close-drawer {
+        background: none;
+        border: none;
+        font-size: 18px;
+        color: var(--text-secondary);
+        cursor: pointer;
+        padding: 4px;
+        transition: color 0.2s;
+    }
+    .btn-close-drawer:hover { color: var(--text-primary); }
+
+    .drawer-body {
+        flex: 1;
+        overflow-y: auto;
+        padding: 28px;
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+    }
+
+    .drawer-field-group { display: flex; flex-direction: column; gap: 8px; }
+
+    .filter-label {
+        font-size: 11px;
+        font-weight: 700;
+        color: var(--text-secondary);
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+    }
+
+    .filter-control {
+        width: 100%;
+        height: 44px;
+        padding: 0 14px;
+        background: var(--bg-primary);
+        border: 1px solid var(--border-color);
+        border-radius: 10px;
+        font-size: 14px;
+        color: var(--text-primary);
+        outline: none;
+        transition: border-color 0.2s;
+        box-sizing: border-box;
+    }
+
+    .filter-control:focus { border-color: var(--brand-red); }
+
+    .date-range-inputs { display: flex; flex-direction: column; gap: 8px; }
+
+    .drawer-footer {
+        padding: 24px 28px;
+        border-top: 1px solid var(--border-color);
+        background: var(--modal-footer-bg);
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+    }
+
+    .btn-drawer-reset {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        height: 44px;
+        border-radius: 10px;
+        border: 1px solid var(--border-color);
+        background: var(--bg-card);
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--text-secondary);
+        cursor: pointer;
+        text-decoration: none;
+        transition: all 0.2s;
+    }
+    .btn-drawer-reset:hover { background: var(--bg-primary); }
+
+    .btn-drawer-apply {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        height: 44px;
+        border-radius: 10px;
+        border: none;
+        background: var(--brand-red);
+        font-size: 14px;
+        font-weight: 600;
+        color: #ffffff;
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+    .btn-drawer-apply:hover { background: var(--brand-red-hover); }
+
+    /* ── Table ───────────────────────────────────────────────── */
+    .table-responsive-wrapper {
+        width: 100%;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .p-table {
+        width: 100%;
+        border-collapse: collapse;
+        text-align: left;
+    }
+
+    .p-table th {
+        font-size: 11px;
+        font-weight: 700;
+        text-transform: uppercase;
+        color: var(--text-secondary);
+        letter-spacing: 0.05em;
+        padding: 16px 20px;
+        border-bottom: 2px solid var(--border-color);
+    }
+
+    .p-table td {
+        font-size: 14px;
+        color: var(--text-primary);
+        padding: 18px 20px;
+        border-bottom: 1px solid var(--border-color);
+    }
+
+    .p-row-interactive { cursor: pointer; transition: background-color 0.2s; }
+    .p-row-interactive:hover { background-color: var(--user-pill-bg); }
+    .p-row-interactive:last-child td { border-bottom: none; }
+
+    /* ── Badges ────────────────────────────────────────────────── */
+    .badge {
+        display: inline-flex;
+        align-items: center;
+        padding: 4px 10px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: 600;
+        white-space: nowrap;
+    }
+
+    .badge-ht  { background: var(--status-ht-bg);  color: var(--status-ht-text); }
+    .badge-dm  { background: var(--status-dm-bg);  color: var(--status-dm-text); }
+    .badge-chr { background: var(--status-chr-bg); color: var(--status-chr-text); }
+    .badge-new { background: var(--status-new-bg); color: var(--status-new-text); }
+
+    .session-id-link {
+        color: var(--brand-red);
+        text-decoration: none;
+        font-weight: 700;
+        font-size: 13px;
+        letter-spacing: -0.01em;
+    }
+    .session-id-link:hover { text-decoration: underline; }
+
+    /* ── Pagination ──────────────────────────────────────────── */
+    .p-pagination {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        padding: 24px 0 6px;
+    }
+
+    .p-page-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 36px;
+        height: 36px;
+        padding: 0 10px;
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--text-primary);
+        text-decoration: none;
+        background: var(--bg-card);
+        transition: all 0.2s;
+    }
+    .p-page-btn:hover { border-color: var(--brand-red); color: var(--brand-red); }
+    .p-page-btn.active { background: var(--brand-red); color: #fff; border-color: var(--brand-red); }
+    .p-page-btn.disabled { opacity: 0.4; pointer-events: none; }
+
+    /* ── Pagination info ─────────────────────────────────────── */
+    .p-pagination-info {
+        font-size: 13px;
+        color: var(--text-muted);
+        text-align: center;
+        margin-top: 8px;
+    }
+
+    /* ── Empty State ───────────────────────────────────────────── */
+    .empty-state { text-align: center; padding: 60px 20px; color: var(--text-muted); }
+    .empty-icon { font-size: 48px; margin-bottom: 12px; }
+    .empty-title { font-size: 16px; font-weight: 600; color: var(--text-secondary); margin-bottom: 4px; }
+    .empty-text { font-size: 13px; margin: 0; }
+
+    /* ── Scrollbar ───────────────────────────────────────────── */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+
+    /* ── Summary row under topbar ────────────────────────────── */
+    .p-summary-bar {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 12px 24px;
+        font-size: 13px;
+        color: var(--text-muted);
+    }
+
+    .p-summary-count {
+        font-weight: 700;
+        color: var(--brand-red);
+        font-size: 14px;
+    }
+
+    @media (max-width: 900px) {
+        .p-main { padding: 16px; }
+        .p-topbar { padding: 0 16px; }
+        .p-table { font-size: 12px; }
+        .p-table th, .p-table td { padding: 12px 14px; }
+        .search-actions-bar { flex-wrap: wrap; }
+        .search-input-wrapper { max-width: 100%; }
+    }
+</style>
+{% endblock %}
+
+{% block page_content %}
+<div id="mmu-root">
+
+    <!-- Topbar -->
+    <div class="p-topbar">
+        <div class="p-topbar-left">
+            <a href="/portal" class="btn-back-portal" title="Back to Portal">←</a>
+            <img class="p-org-logo" src="/assets/referral/images/search-logo.jpg" alt="SEARCH Logo" />
+            <h1 class="p-page-title">MMU Patient Records</h1>
+        </div>
+        <div class="p-topbar-right">
+            <button id="theme-toggle" class="btn-theme-toggle" title="Toggle dark/light mode">🌙</button>
+            <div class="p-user-pill">
+                <div class="p-avatar">{{ user_fullname[0] | upper if user_fullname else 'U' }}</div>
+                <span class="p-user-name">{{ user_fullname }}</span>
+            </div>
+            <a href="#" onclick="handleLogout(event)" class="p-logout">Sign out</a>
+        </div>
+    </div>
+
+    <!-- Main -->
+    <div class="p-main">
+        <form id="filter-form" method="GET" action="/mmu">
+            <input type="hidden" name="page" id="form-page" value="{{ current_page }}" />
+
+            <!-- Action Bar -->
+            <div class="search-actions-bar">
+                <div class="search-input-wrapper">
+                    <span class="search-icon">🔍</span>
+                    <input class="search-control" type="text" name="search"
+                        value="{{ filters.search or '' }}"
+                        placeholder="Search patient name, ID, or record ID..." />
+                </div>
+                <div class="actions-buttons-wrapper">
+                    <button type="button" class="btn-trigger-drawer" onclick="openFilterDrawer()">
+                        <span>🎛️</span> Filters
+                        {% set active_count = 0 %}
+                        {% if filters.area %}{% set active_count = active_count + 1 %}{% endif %}
+                        {% if filters.village %}{% set active_count = active_count + 1 %}{% endif %}
+                        {% if filters.start_date %}{% set active_count = active_count + 1 %}{% endif %}
+                        {% if filters.end_date %}{% set active_count = active_count + 1 %}{% endif %}
+                        {% if active_count > 0 %}
+                        <span class="filter-count-badge">{{ active_count }}</span>
+                        {% endif %}
+                    </button>
+                    {% if active_count > 0 or filters.search %}
+                    <a href="/mmu" class="btn-reset-filters">Reset All</a>
+                    {% endif %}
+                    <a href="/app/mmu-patient-record" class="btn-new-record">+ New Record</a>
+                </div>
+            </div>
+
+            <!-- Slide-Out Filter Drawer -->
+            <div class="filter-drawer-backdrop" id="filter-drawer-backdrop" onclick="closeFilterDrawer()"></div>
+            <div class="filter-drawer" id="filter-drawer">
+                <div class="drawer-header">
+                    <h3 class="drawer-title">Filters</h3>
+                    <button type="button" class="btn-close-drawer" onclick="closeFilterDrawer()">✕</button>
+                </div>
+                <div class="drawer-body">
+                    <!-- Area -->
+                    <div class="drawer-field-group">
+                        <label class="filter-label">Area</label>
+                        <select class="filter-control" name="area">
+                            <option value="">All Areas</option>
+                            {% for opt in filter_areas %}
+                            <option value="{{ opt }}" {% if filters.area == opt %}selected{% endif %}>{{ opt }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <!-- Village -->
+                    <div class="drawer-field-group">
+                        <label class="filter-label">Village</label>
+                        <select class="filter-control" name="village">
+                            <option value="">All Villages</option>
+                            {% for opt in filter_villages %}
+                            <option value="{{ opt }}" {% if filters.village == opt %}selected{% endif %}>{{ opt }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <!-- Sex -->
+                    <div class="drawer-field-group">
+                        <label class="filter-label">Patient Sex</label>
+                        <select class="filter-control" name="sex">
+                            <option value="">All</option>
+                            <option value="Male" {% if filters.sex == 'Male' %}selected{% endif %}>Male</option>
+                            <option value="Female" {% if filters.sex == 'Female' %}selected{% endif %}>Female</option>
+                        </select>
+                    </div>
+
+                    <!-- Date Range -->
+                    <div class="drawer-field-group">
+                        <label class="filter-label">Date Range</label>
+                        <div class="date-range-inputs">
+                            <input class="filter-control" type="date" name="start_date"
+                                value="{{ filters.start_date or '' }}" placeholder="Start Date" />
+                            <input class="filter-control" type="date" name="end_date"
+                                value="{{ filters.end_date or '' }}" placeholder="End Date" />
+                        </div>
+                    </div>
+                </div>
+
+                <div class="drawer-footer">
+                    <a href="/mmu" class="btn-drawer-reset">Clear Filters</a>
+                    <button type="submit" class="btn-drawer-apply">Apply Filters</button>
+                </div>
+            </div>
+        </form>
+
+        <!-- Summary -->
+        <div class="p-summary-bar">
+            <span class="p-summary-count">{{ total_records }}</span>
+            <span>record{{ 's' if total_records != 1 else '' }} found
+                {% if filters.search or filters.area or filters.village or filters.start_date or filters.end_date %}
+                (filtered)
+                {% endif %}
+            </span>
+            {% if total_pages > 1 %}
+            &nbsp;·&nbsp; Page {{ current_page }} of {{ total_pages }}
+            {% endif %}
+        </div>
+
+        <!-- Records Table Card -->
+        <div class="p-card">
+            {% if records %}
+            <div class="table-responsive-wrapper">
+                <table class="p-table">
+                    <thead>
+                        <tr>
+                            <th>Record ID</th>
+                            <th>Date</th>
+                            <th>Patient ID</th>
+                            <th>Name</th>
+                            <th>Area</th>
+                            <th>Village</th>
+                            <th>Age / Sex</th>
+                            <th>Diagnoses</th>
+                            <th>Follow-up</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for rec in records %}
+                        <tr class="p-row-interactive" onclick="openRecord('{{ rec.name }}')">
+                            <td>
+                                <a href="javascript:void(0)" onclick="event.stopPropagation(); openRecord('{{ rec.name }}')"
+                                   class="session-id-link" title="Open record">{{ rec.name }}</a>
+                            </td>
+                            <td>{{ rec.formatted_date }}</td>
+                            <td style="font-weight:600;">{{ rec.patient_unique_id }}</td>
+                            <td style="font-weight:600;">{{ rec.patient_name }}</td>
+                            <td>{{ rec.area_name or '—' }}</td>
+                            <td>{{ rec.village_name or '—' }}</td>
+                            <td>
+                                <span style="font-weight:600;">
+                                    {% if rec.age_years %}{{ rec.age_years }}y {% endif %}{% if rec.age_months %}{{ rec.age_months }}m{% endif %}
+                                </span>
+                                <br><span style="font-size:12px;color:var(--text-muted);">{{ rec.patient_sex or '—' }}</span>
+                            </td>
+                            <td style="font-size:13px;max-width:220px;">{{ rec.diagnoses_summary or '—' }}</td>
+                            <td>
+                                {% if rec.patient_newly_diag == 'Yes' %}<span class="badge badge-new">New</span> {% endif %}
+                                {% if rec.followup_hypertension == 'Yes' %}<span class="badge badge-ht">HT</span> {% endif %}
+                                {% if rec.followup_diabetes == 'Yes' %}<span class="badge badge-dm">DM</span> {% endif %}
+                                {% if rec.followup_chronic_disease == 'Yes' %}<span class="badge badge-chr">Chr</span>{% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Pagination -->
+            <div class="p-pagination">
+                {% if current_page > 1 %}
+                <a href="/mmu?{{ filters.search and 'search='~filters.search~'&' or '' }}{{ filters.area and 'area='~filters.area~'&' or '' }}{{ filters.village and 'village='~filters.village~'&' or '' }}{{ filters.start_date and 'start_date='~filters.start_date~'&' or '' }}{{ filters.end_date and 'end_date='~filters.end_date~'&' or '' }}page={{ current_page - 1 }}" class="p-page-btn">‹</a>
+                {% else %}
+                <span class="p-page-btn disabled">‹</span>
+                {% endif %}
+
+                {% for p in range(1, total_pages + 1) %}
+                    {% if p == current_page %}
+                    <span class="p-page-btn active">{{ p }}</span>
+                    {% elif p <= 3 or p >= total_pages - 2 or (p >= current_page - 2 and p <= current_page + 2) %}
+                    <a href="/mmu?{{ filters.search and 'search='~filters.search~'&' or '' }}{{ filters.area and 'area='~filters.area~'&' or '' }}{{ filters.village and 'village='~filters.village~'&' or '' }}{{ filters.start_date and 'start_date='~filters.start_date~'&' or '' }}{{ filters.end_date and 'end_date='~filters.end_date~'&' or '' }}page={{ p }}" class="p-page-btn">{{ p }}</a>
+                    {% elif (p == 4 and current_page > 6) or (p == total_pages - 3 and current_page < total_pages - 5) %}
+                    <span class="p-page-btn disabled">…</span>
+                    {% endif %}
+                {% endfor %}
+
+                {% if current_page < total_pages %}
+                <a href="/mmu?{{ filters.search and 'search='~filters.search~'&' or '' }}{{ filters.area and 'area='~filters.area~'&' or '' }}{{ filters.village and 'village='~filters.village~'&' or '' }}{{ filters.start_date and 'start_date='~filters.start_date~'&' or '' }}{{ filters.end_date and 'end_date='~filters.end_date~'&' or '' }}page={{ current_page + 1 }}" class="p-page-btn">›</a>
+                {% else %}
+                <span class="p-page-btn disabled">›</span>
+                {% endif %}
+            </div>
+
+            {% else %}
+            <div class="empty-state">
+                <div class="empty-icon">📋</div>
+                <div class="empty-title">No records found</div>
+                <p class="empty-text">
+                    Try adjusting your filters, or
+                    <a href="/app/mmu-patient-record" style="color:var(--brand-red);font-weight:600;">add a new patient record</a>.
+                </p>
+            </div>
+            {% endif %}
+        </div>
+
+    </div>
+</div>
+
+<script>
+    // ── Theme toggle ────────────────────────────────────────────
+    const THEME_KEY = 'mmu-theme';
+    const root = document.documentElement;
+    const themeBtn = document.getElementById('theme-toggle');
+
+    function applyTheme(theme) {
+        if (theme === 'dark') {
+            root.setAttribute('data-theme', 'dark');
+            themeBtn.textContent = '☀️';
+        } else {
+            root.removeAttribute('data-theme');
+            themeBtn.textContent = '🌙';
+        }
+    }
+
+    applyTheme(localStorage.getItem(THEME_KEY) || 'light');
+
+    themeBtn.addEventListener('click', function () {
+        const current = root.getAttribute('data-theme');
+        const next = current === 'dark' ? 'light' : 'dark';
+        localStorage.setItem(THEME_KEY, next);
+        applyTheme(next);
+    });
+
+    // ── Filter drawer ────────────────────────────────────────────
+    function openFilterDrawer() {
+        document.getElementById('filter-drawer').classList.add('active');
+        document.getElementById('filter-drawer-backdrop').classList.add('active');
+        document.body.style.overflow = 'hidden';
+    }
+
+    function closeFilterDrawer() {
+        document.getElementById('filter-drawer').classList.remove('active');
+        document.getElementById('filter-drawer-backdrop').classList.remove('active');
+        document.body.style.overflow = '';
+    }
+
+    // ── Row click to open record in Frappe ────────────────────────
+    function openRecord(name) {
+        window.open('/app/mmu-patient-record/' + name, '_blank');
+    }
+
+    // ── Logout ───────────────────────────────────────────────────
+    function handleLogout(e) {
+        if (e) e.preventDefault();
+        fetch('/api/method/logout', {
+            method: 'POST',
+            headers: {
+                'Accept': 'application/json',
+                'Content-Type': 'application/json',
+                'X-Frappe-CSRF-Token': '{{ csrf_token }}'
+            }
+        }).finally(function () {
+            window.location.href = '/login';
+        });
+    }
+</script>
+{% endblock %}
