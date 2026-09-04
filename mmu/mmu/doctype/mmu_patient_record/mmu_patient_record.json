@@ -34,6 +34,7 @@
   "diag_code_6",
   "patient_referred",
   "patient_referred_where",
+  "patient_referral",
   "patient_newly_diag",
   "followup_hypertension",
   "followup_diabetes",
@@ -41,6 +42,7 @@
   "medicines",
   "census_section",
   "census_match",
+  "census_member_id",
   "matched_member_name",
   "matched_member_age",
   "match_confidence",
@@ -88,8 +90,9 @@
   },
   {
    "fieldname": "village_name",
-   "fieldtype": "Data",
-   "label": "Village Name"
+   "fieldtype": "Link",
+   "label": "Village Name",
+   "options": "Village Profile"
   },
   {
    "fieldname": "village_code",
@@ -205,6 +208,12 @@
    "label": "Patient Referred Where"
   },
   {
+   "fieldname": "patient_referral",
+   "fieldtype": "Link",
+   "label": "Patient Referral",
+   "options": "Patient Referral"
+  },
+  {
    "fieldname": "patient_newly_diag",
    "fieldtype": "Select",
    "label": "Patient Newly Diagnosed",
@@ -244,6 +253,12 @@
    "fieldtype": "Link",
    "label": "Matched Census Household",
    "options": "Census Household"
+  },
+  {
+   "fieldname": "census_member_id",
+   "fieldtype": "Data",
+   "label": "Census Member ID",
+   "read_only": 1
   },
   {
    "fieldname": "matched_member_name",

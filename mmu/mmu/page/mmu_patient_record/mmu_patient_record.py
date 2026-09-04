@@ -271,9 +271,20 @@ def get_master_data() -> dict:
     for area_code, vlist in VILLAGES.items():
         villages_out[str(area_code)] = [{"code": c, "name": n} for c, n in vlist]
 
+    # Fetch Village Profiles from DocType
+    village_profiles = []
+    if frappe.db.exists("DocType", "Village Profile"):
+        village_profiles = frappe.get_all(
+            "Village Profile",
+            fields=["name", "village_name", "village_name_marathi", "taluka", "village_number"],
+            order_by="village_name asc",
+            limit_page_length=0
+        )
+
     return {
         "areas": AREAS,
         "villages": villages_out,
+        "village_profiles": village_profiles,
         "village_prefixes": {str(k): v for k, v in VILLAGE_PREFIXES.items()},
         "diagnoses": [{"code": c, "name": n} for c, n in DIAGNOSES],
         "medicines": [{"code": c, "name": n} for c, n in MEDICINES],
@@ -541,6 +552,17 @@ def save_patient_record(data: str) -> dict:
 
     ref_val = (data.get("patient_referred") or "").strip()
 
+    member_id = data.get("census_member_id")
+    if not member_id and data.get("census_match") and data.get("matched_member_name"):
+        member = frappe.db.get_value(
+            "Census Family Member",
+            {"parent": data.get("census_match"), "member_name": data.get("matched_member_name")},
+            ["identification_number"],
+            as_dict=True
+        )
+        id_num = member.identification_number if member and member.identification_number else 1
+        member_id = f"{data.get('census_match')}-{id_num}"
+
     base_fields = {
         "date_of_visit": data.get("date_of_visit"),
         "patient_unique_id": patient_uid,
@@ -573,6 +595,7 @@ def save_patient_record(data: str) -> dict:
         "followup_diabetes": data.get("followup_diabetes"),
         "followup_chronic_disease": data.get("followup_chronic_disease"),
         "census_match": data.get("census_match") or None,
+        "census_member_id": member_id or None,
         "matched_member_name": data.get("matched_member_name") or None,
         "matched_member_age": int(data.get("matched_member_age") or 0),
         "match_confidence": float(data.get("match_confidence") or 0.0),

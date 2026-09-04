@@ -21,6 +21,7 @@ class MMUPatientRecord(Document):
 		area_code: DF.Int
 		area_name: DF.Data | None
 		census_match: DF.Link | None
+		census_member_id: DF.Data | None
 		date_of_visit: DF.Date
 		dental_diagnosis: DF.Data | None
 		diag_code_1: DF.Int
@@ -44,6 +45,7 @@ class MMUPatientRecord(Document):
 		naming_series: DF.Literal["MMU-REC-.YYYY.-.#####"]
 		patient_name: DF.Data | None
 		patient_newly_diag: DF.Literal["", "Yes", "No"]
+		patient_referral: DF.Link | None
 		patient_referred: DF.Data | None
 		patient_referred_where: DF.Data | None
 		patient_sex: DF.Literal["", "Male", "Female", "Other"]
@@ -51,7 +53,7 @@ class MMUPatientRecord(Document):
 		physiotherapy_diag: DF.Data | None
 		total_age: DF.Float
 		village_code: DF.Int
-		village_name: DF.Data | None
+		village_name: DF.Link | None
 	# end: auto-generated types
 
 	def before_validate(self):
@@ -105,6 +107,7 @@ class MMUPatientRecord(Document):
 		if len(exact_matches) == 1:
 			match = exact_matches[0]
 			self.census_match = match["household"]
+			self.census_member_id = match.get("member_id") or f"{match['household']}-{match.get('identification_number', 1)}"
 			self.matched_member_name = match["member_name"]
 			self.matched_member_age = match["age"]
 			self.match_confidence = match["confidence"]
@@ -112,6 +115,7 @@ class MMUPatientRecord(Document):
 			try:
 				self.db_set({
 					"census_match": self.census_match,
+					"census_member_id": self.census_member_id,
 					"matched_member_name": self.matched_member_name,
 					"matched_member_age": self.matched_member_age,
 					"match_confidence": self.match_confidence,
@@ -125,6 +129,7 @@ class MMUPatientRecord(Document):
 			# Single non-exact match — auto-save but with lower confidence
 			match = matches[0]
 			self.census_match = match["household"]
+			self.census_member_id = match.get("member_id") or f"{match['household']}-{match.get('identification_number', 1)}"
 			self.matched_member_name = match["member_name"]
 			self.matched_member_age = match["age"]
 			self.match_confidence = match["confidence"]
@@ -132,6 +137,7 @@ class MMUPatientRecord(Document):
 			try:
 				self.db_set({
 					"census_match": self.census_match,
+					"census_member_id": self.census_member_id,
 					"matched_member_name": self.matched_member_name,
 					"matched_member_age": self.matched_member_age,
 					"match_confidence": self.match_confidence,
@@ -153,12 +159,14 @@ class MMUPatientRecord(Document):
 	def _set_unmatched(self):
 		self.match_status = "Unmatched"
 		self.census_match = None
+		self.census_member_id = None
 		self.matched_member_name = None
 		self.matched_member_age = 0
 		self.match_confidence = 0.0
 		try:
 			self.db_set({
 				"census_match": None,
+				"census_member_id": None,
 				"matched_member_name": None,
 				"matched_member_age": 0,
 				"match_confidence": 0.0,
@@ -259,6 +267,7 @@ def get_census_matches_helper(
 	query = """
 		SELECT
 			cfm.name,
+			cfm.identification_number,
 			cfm.member_name,
 			cfm.age,
 			cfm.gender,
@@ -342,9 +351,14 @@ def get_census_matches_helper(
 		# Gender display
 		gender_display = "Male" if str(c.gender) == "1" else ("Female" if str(c.gender) == "2" else (c.gender or ""))
 
+		id_num = c.identification_number or 1
+		member_id = f"{c.household}-{id_num}"
+
 		if score >= 40.0 or same_village:
 			results.append({
 				"household": c.household,
+				"member_id": member_id,
+				"identification_number": id_num,
 				"member_name": c.member_name,
 				"member_first_name": m_first.title(),
 				"member_father_name": m_father.title(),
@@ -432,16 +446,28 @@ def confirm_census_match(
 	household: str,
 	member_name: str,
 	member_age: int | float = 0,
-	confidence: float = 100.0
+	confidence: float = 100.0,
+	member_id: str | None = None
 ) -> dict:
 	"""
 	Whitelisted API to confirm a selected census match for an MMU Patient Record.
-	Sets match_status to 'Manually Verified'.
+	Sets match_status to 'Manually Verified' and saves census_member_id.
 	"""
 	try:
 		doc = frappe.get_doc("MMU Patient Record", record_name)
+		if not member_id and household and member_name:
+			member = frappe.db.get_value(
+				"Census Family Member",
+				{"parent": household, "member_name": member_name},
+				["identification_number"],
+				as_dict=True
+			)
+			id_num = member.identification_number if member and member.identification_number else 1
+			member_id = f"{household}-{id_num}"
+
 		doc.db_set({
 			"census_match": household,
+			"census_member_id": member_id,
 			"matched_member_name": member_name,
 			"matched_member_age": int(member_age),
 			"match_confidence": float(confidence),
@@ -451,7 +477,8 @@ def confirm_census_match(
 
 		return {
 			"success": True,
-			"message": f"Census match confirmed for {record_name}"
+			"message": f"Census match confirmed for {record_name}",
+			"census_member_id": member_id
 		}
 	except Exception as e:
 		frappe.log_error(frappe.get_traceback(), "MMU confirm_census_match Error")
