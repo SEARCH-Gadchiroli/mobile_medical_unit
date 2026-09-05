@@ -281,6 +281,9 @@ def get_master_data() -> dict:
             limit_page_length=0
         )
 
+    user_roles = frappe.get_roles()
+    can_delete = bool(frappe.has_permission("MMU Patient Record", "delete") or "MMU Admin" in user_roles or "System Manager" in user_roles)
+
     return {
         "areas": AREAS,
         "villages": villages_out,
@@ -289,6 +292,8 @@ def get_master_data() -> dict:
         "diagnoses": [{"code": c, "name": n} for c, n in DIAGNOSES],
         "medicines": [{"code": c, "name": n} for c, n in MEDICINES],
         "referral_options": REFERRAL_OPTIONS,
+        "user_roles": user_roles,
+        "can_delete": can_delete,
     }
 
 
@@ -477,9 +482,9 @@ def get_portal_mmu_records(
             name, date_of_visit, patient_unique_id, patient_name,
             patient_sex, total_age, age_years, age_months, age_days,
             area_name, village_name,
-            diagnosis_1, diagnosis_2, diagnosis_3, diagnosis_4,
-            dental_diagnosis, physiotherapy_diag,
-            patient_referred, patient_referred_where,
+            diagnosis_1, diagnosis_2, diagnosis_3, diagnosis_4, diagnosis_5, diagnosis_6,
+            dental_diagnosis, dental_diagnosis_2,
+            patient_referred, patient_referred_where, patient_referred_by_doctor,
             patient_newly_diag, followup_hypertension, followup_diabetes, followup_chronic_disease,
             census_match, matched_member_name, matched_member_age, match_confidence, match_status,
             creation
@@ -584,12 +589,17 @@ def save_patient_record(data: str) -> dict:
         "diag_code_3": data.get("diag_code_3") or 0,
         "diagnosis_4": data.get("diagnosis_4"),
         "diag_code_4": data.get("diag_code_4") or 0,
-        "physiotherapy_diag": data.get("physiotherapy_diag"),
+        "diagnosis_5": data.get("diagnosis_5"),
         "diag_code_5": data.get("diag_code_5") or 0,
-        "dental_diagnosis": data.get("dental_diagnosis"),
+        "diagnosis_6": data.get("diagnosis_6"),
         "diag_code_6": data.get("diag_code_6") or 0,
+        "dental_diagnosis": data.get("dental_diagnosis"),
+        "diag_code_dental_1": data.get("diag_code_dental_1") or 0,
+        "dental_diagnosis_2": data.get("dental_diagnosis_2"),
+        "diag_code_dental_2": data.get("diag_code_dental_2") or 0,
         "patient_referred": ref_val,
         "patient_referred_where": data.get("patient_referred_where"),
+        "patient_referred_by_doctor": data.get("patient_referred_by_doctor"),
         "patient_newly_diag": data.get("patient_newly_diag"),
         "followup_hypertension": data.get("followup_hypertension"),
         "followup_diabetes": data.get("followup_diabetes"),
@@ -641,6 +651,10 @@ def delete_patient_record(record_name: str) -> dict:
     """
     Deletes an MMU Patient Record.
     """
+    user_roles = frappe.get_roles()
+    if not (frappe.has_permission("MMU Patient Record", "delete") or "MMU Admin" in user_roles or "System Manager" in user_roles):
+        frappe.throw(_("Not permitted to delete MMU Patient Record"), frappe.PermissionError)
+
     if not frappe.db.exists("MMU Patient Record", record_name):
         return {"error": _("Record not found")}
 

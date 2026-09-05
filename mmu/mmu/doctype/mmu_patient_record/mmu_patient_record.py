@@ -24,16 +24,21 @@ class MMUPatientRecord(Document):
 		census_member_id: DF.Data | None
 		date_of_visit: DF.Date
 		dental_diagnosis: DF.Data | None
+		dental_diagnosis_2: DF.Data | None
 		diag_code_1: DF.Int
 		diag_code_2: DF.Int
 		diag_code_3: DF.Int
 		diag_code_4: DF.Int
 		diag_code_5: DF.Int
 		diag_code_6: DF.Int
+		diag_code_dental_1: DF.Int
+		diag_code_dental_2: DF.Int
 		diagnosis_1: DF.Data | None
 		diagnosis_2: DF.Data | None
 		diagnosis_3: DF.Data | None
 		diagnosis_4: DF.Data | None
+		diagnosis_5: DF.Data | None
+		diagnosis_6: DF.Data | None
 		followup_chronic_disease: DF.Literal["", "Yes", "NO"]
 		followup_diabetes: DF.Literal["", "Yes", "NO"]
 		followup_hypertension: DF.Literal["", "Yes", "NO"]
@@ -47,10 +52,10 @@ class MMUPatientRecord(Document):
 		patient_newly_diag: DF.Literal["", "Yes", "No"]
 		patient_referral: DF.Link | None
 		patient_referred: DF.Data | None
+		patient_referred_by_doctor: DF.Data | None
 		patient_referred_where: DF.Data | None
 		patient_sex: DF.Literal["", "Male", "Female", "Other"]
 		patient_unique_id: DF.Data
-		physiotherapy_diag: DF.Data | None
 		total_age: DF.Float
 		village_code: DF.Int
 		village_name: DF.Link | None

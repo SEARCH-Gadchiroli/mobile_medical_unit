@@ -353,12 +353,17 @@ frappe.pages['mmu_patient_record'].on_page_load = function(wrapper) {
             diag_code_3: parseInt($('#diag_code_3').val()) || 0,
             diagnosis_4: $('#diagnosis_4').val(),
             diag_code_4: parseInt($('#diag_code_4').val()) || 0,
-            physiotherapy_diag: $('#physiotherapy_diag').val(),
+            diagnosis_5: $('#diagnosis_5').val(),
             diag_code_5: parseInt($('#diag_code_5').val()) || 0,
-            dental_diagnosis: $('#dental_diagnosis').val(),
+            diagnosis_6: $('#diagnosis_6').val(),
             diag_code_6: parseInt($('#diag_code_6').val()) || 0,
+            dental_diagnosis: $('#dental_diagnosis').val(),
+            diag_code_dental_1: parseInt($('#diag_code_dental_1').val()) || 0,
+            dental_diagnosis_2: $('#dental_diagnosis_2').val(),
+            diag_code_dental_2: parseInt($('#diag_code_dental_2').val()) || 0,
             patient_referred: $('#patient_referred').val(),
             patient_referred_where: $('#patient_referred_where').val(),
+            patient_referred_by_doctor: $('#patient_referred_by_doctor').val(),
             patient_newly_diag: $('#patient_newly_diag').val(),
             followup_hypertension: $('#followup_hypertension').val(),
             followup_diabetes: $('#followup_diabetes').val(),
@@ -548,8 +553,10 @@ frappe.pages['mmu_patient_record'].on_page_load = function(wrapper) {
                         ['diagnosis_2','diag_code_2'],
                         ['diagnosis_3','diag_code_3'],
                         ['diagnosis_4','diag_code_4'],
-                        ['physiotherapy_diag','diag_code_5'],
-                        ['dental_diagnosis','diag_code_6'],
+                        ['diagnosis_5','diag_code_5'],
+                        ['diagnosis_6','diag_code_6'],
+                        ['dental_diagnosis','diag_code_dental_1'],
+                        ['dental_diagnosis_2','diag_code_dental_2'],
                     ];
                     diagFields.forEach(function(pair) {
                         $('#' + pair[0]).val(d[pair[0]] || '');
@@ -559,6 +566,7 @@ frappe.pages['mmu_patient_record'].on_page_load = function(wrapper) {
                     // Referred
                     $('#patient_referred').val(d.patient_referred || '').trigger('change');
                     $('#patient_referred_where').val(d.patient_referred_where || '');
+                    $('#patient_referred_by_doctor').val(d.patient_referred_by_doctor || '');
                     $('#patient_newly_diag').val(d.patient_newly_diag || '');
 
                     // Followup

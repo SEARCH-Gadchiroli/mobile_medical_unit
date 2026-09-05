@@ -91,9 +91,9 @@ def get_context(context):
             name, date_of_visit, patient_unique_id, patient_name,
             area_name, village_name, patient_sex, total_age,
             age_years, age_months, age_days,
-            diagnosis_1, diagnosis_2, diagnosis_3, diagnosis_4,
-            dental_diagnosis, physiotherapy_diag,
-            patient_referred, patient_newly_diag,
+            diagnosis_1, diagnosis_2, diagnosis_3, diagnosis_4, diagnosis_5, diagnosis_6,
+            dental_diagnosis, dental_diagnosis_2,
+            patient_referred, patient_referred_by_doctor, patient_newly_diag,
             followup_hypertension, followup_diabetes, followup_chronic_disease,
             creation
         FROM `tabMMU Patient Record`
@@ -117,7 +117,8 @@ def get_context(context):
             d for d in [
                 rec.get("diagnosis_1"), rec.get("diagnosis_2"),
                 rec.get("diagnosis_3"), rec.get("diagnosis_4"),
-                rec.get("physiotherapy_diag"), rec.get("dental_diagnosis"),
+                rec.get("diagnosis_5"), rec.get("diagnosis_6"),
+                rec.get("dental_diagnosis"), rec.get("dental_diagnosis_2"),
             ] if d and d != "Blank"
         ]
         rec["diagnoses_summary"] = ", ".join(diags[:3]) + (" …" if len(diags) > 3 else "")
