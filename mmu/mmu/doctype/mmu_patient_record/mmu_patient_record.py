@@ -637,12 +637,32 @@ def get_census_matches_helper(
 	return results
 
 
+def check_mmu_permission(action: str = "read") -> str | None:
+	"""Enforces role-based or DocPerm-based access control for MMU operations. Returns error text if unauthorized."""
+	if frappe.session.user == "Guest":
+		return _("Authentication required. Please log in.")
+	user_roles = frappe.get_roles()
+	if "System Manager" in user_roles or frappe.session.user == "Administrator":
+		return None
+	mmu_roles = ("MMU Admin", "MMU User")
+	if any(r in mmu_roles for r in user_roles):
+		return None
+	if frappe.has_permission("MMU Patient Record", action):
+		return None
+
+	action_verb = "view" if action == "read" else ("create or update" if action in ("create", "write") else "delete")
+	return _(f"You are not authorized to {action_verb} Mobile Medical Unit (MMU) records. Please contact your system administrator if you require access.")
+
+
 @frappe.whitelist()
 def get_master_data() -> dict:
     """
     Returns all coded master data: areas, villages (per area), diagnoses, medicines, village prefixes.
     Called on page load to populate all dropdowns.
     """
+    err = check_mmu_permission("read")
+    if err:
+        return {"error": err, "areas": [], "villages": {}, "diagnoses": [], "medicines": []}
     villages_out = {}
     for area_code, vlist in VILLAGES.items():
         villages_out[str(area_code)] = [{"code": c, "name": n} for c, n in vlist]
@@ -729,6 +749,9 @@ def get_patient_details(patient_id: str, date_of_visit: str | None = None) -> di
     Fetches patient details (name, sex, village, area) and calculates age
     at the time of the date_of_visit.
     """
+    err = check_mmu_permission("read")
+    if err:
+        return {"error": err}
     if not frappe.db.exists("Patient", patient_id):
         return {"error": _("Patient not found")}
 
@@ -780,7 +803,8 @@ def search_patient_records(query: str) -> list:
     """
     Searches MMU Patient Records.
     """
-    if not query:
+    err = check_mmu_permission("read")
+    if err or not query:
         return []
 
     records = frappe.db.sql("""
@@ -812,6 +836,9 @@ def get_portal_mmu_records(
     """
     Whitelisted API for portal to fetch MMU Patient Records with filters and pagination.
     """
+    err = check_mmu_permission("read")
+    if err:
+        return {"error": err, "records": [], "total_count": 0}
     page = int(page or 1)
     page_size = int(page_size or 50)
     limit_start = (page - 1) * page_size
@@ -885,6 +912,9 @@ def get_record_details(record_name: str) -> dict:
     """
     Loads details of a specific MMU Patient Record, including child table medicines.
     """
+    err = check_mmu_permission("read")
+    if err:
+        return {"error": err}
     if not frappe.db.exists("MMU Patient Record", record_name):
         return {"error": _("Record not found")}
 
@@ -919,6 +949,9 @@ def save_patient_record(data: str) -> dict:
         data = json.loads(data)
 
     record_name = data.get("name")
+    err = check_mmu_permission("write" if record_name else "create")
+    if err:
+        return {"error": err, "message": err}
 
     patient_uid = (data.get("patient_unique_id") or "").strip()
     if not patient_uid and (data.get("village_code") or data.get("village_name")):
@@ -1020,9 +1053,9 @@ def delete_patient_record(record_name: str) -> dict:
     """
     Deletes an MMU Patient Record.
     """
-    user_roles = frappe.get_roles()
-    if not (frappe.has_permission("MMU Patient Record", "delete") or "MMU Admin" in user_roles or "System Manager" in user_roles):
-        frappe.throw(_("Not permitted to delete MMU Patient Record"), frappe.PermissionError)
+    err = check_mmu_permission("delete")
+    if err:
+        return {"error": err, "message": err}
 
     if not frappe.db.exists("MMU Patient Record", record_name):
         return {"error": _("Record not found")}
@@ -1046,6 +1079,9 @@ def search_census_matches(
 	Whitelisted API to search census matches for an MMU Patient Record.
 	Can be called with record_name OR with individual fields from new/edit form.
 	"""
+	err = check_mmu_permission("read")
+	if err:
+		return []
 	try:
 		if record_name and frappe.db.exists("MMU Patient Record", record_name):
 			doc = frappe.get_doc("MMU Patient Record", record_name)
@@ -1075,6 +1111,9 @@ def check_live_census_matches(
 	"""
 	Whitelisted API to check census matches on the fly (before save).
 	"""
+	err = check_mmu_permission("read")
+	if err:
+		return {"success": False, "error": err}
 	try:
 		matches = get_census_matches_helper(
 			patient_name=patient_name,
@@ -1112,6 +1151,9 @@ def confirm_census_match(
 	Whitelisted API to confirm a selected census match for an MMU Patient Record.
 	Sets match_status to 'Manually Verified' and saves census_member_id.
 	"""
+	err = check_mmu_permission("write")
+	if err:
+		return {"success": False, "error": err}
 	try:
 		doc = frappe.get_doc("MMU Patient Record", record_name)
 		if not member_id and household and member_name:
