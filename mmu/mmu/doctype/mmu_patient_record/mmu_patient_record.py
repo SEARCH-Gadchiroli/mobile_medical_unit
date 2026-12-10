@@ -440,61 +440,42 @@ class MMUPatientRecord(Document):
 			pass
 
 
-MARATHI_TO_CENSUS_VILLAGE = {
-	"राजोली": "Rajoli",
-	"कन्‍हाळटोला सालेभट्टी": "Kanhalatola (Salebhatti)",
-	"तोडे": "Tode",
-	"गातापेडी": "Gatapedi",
-	"पांढरसडा": "Pandharsada",
-	"फाशीटोला": "Fashitola",
-	"कन्‍हाळगांव": "Kanhalgaon",
-	"दुसानटोला": "Dusantola",
-	"मोहली टोला": "Mohli Tola",
-	"भुरानटोला": "Bhurantola",
-	"मिचगांव बु": "Michgaon Bu",
-	"गुजनवाडी": "Gujanwadi",
-	"मासरगाटा": "Masargata",
-	"बोरी": "Bori",
-	"निमनवाडा": "Nimnawada",
-	"मिचटोला": "Michtola",
-	"सालईटोला": "Salaaitola",
-	"सिंगापूर": "Singapur",
-	"काकडयेली": "Kakadyeli",
-	"लेखा": "Lekha",
-	"दुधमाळा": "Dudhamala",
-	"मोहली": "Mohli Tola",
-	"मेंढाटोला": "Mendha",
-	"गट्टेपायली": "Gattepayli",
-	"होरेकसा": "Horeksa",
-	"महावाडा गिरोला": "Mahawada",
-	"गिरोला": "Girola",
-	"उदेगांव": "Udegaon",
-	"परसवाडी": "Parsawadi",
-	"मेंढा": "Mendha",
-	"येरंडी": "Yerandi",
-	"कुसुमटोला": "Kusumtola",
-	"रेंगाटोला": "Rengatola",
-	"टविटोला": "Tavitola",
-	"गट्टानेली": "Gattanelli",
-	"मुंजालगोंदी": "Munjalgondi",
-	"माळंदा": "Malanda",
-	"पवनी": "Pavni",
-	"कोवानटोला": "Kowantola",
-	"दराची - चव्‍हेला": "Darachi (Chavhela)",
-	"वडगाव चिचोली": "Vadgaon (Chicholi)",
-	"वाघभुमी": "Waghbhumi",
-	"खरकाडी": "Kharkadi",
-	"मरकेगांव तुकुम": "Markegaon (Tukum)",
-}
+def resolve_census_village(village_code: int = 0, village_name: str | None = None) -> str:
+	"""
+	Return the `Village Profile` name that `Census Household.village` would hold.
 
-CENSUS_VILLAGE_LIST = [
-	'Bhurantola', 'Bori', 'Darachi (Chavhela)', 'Dudhamala', 'Dusantola', 'Fashitola', 'Gatapedi',
-	'Gattanelli', 'Gattepayli', 'Girola', 'Gujanwadi', 'Horeksa', 'Kakadyeli', 'Kanhalatola (Salebhatti)',
-	'Kanhalgaon', 'Kharkadi', 'Kowantola', 'Kusumtola', 'Lekha', 'Mahawada', 'Malanda', 'Markegaon (Tukum)',
-	'Masargata', 'Mendha', 'Michgaon Bu', 'Michtola', 'Mohli Tola', 'Munjalgondi', 'Nimnawada',
-	'Pandharsada', 'Parsawadi', 'Pavni', 'Rajoli', 'Rengatola', 'Salaaitola', 'Singapur', 'Tavitola',
-	'Tode', 'Udegaon', 'Vadgaon (Chicholi)', 'Waghbhumi', 'Yerandi'
-]
+	Both `MMU Patient Record.village_name` and `Census Household.village` link to
+	`Village Profile`, so the usual case is an exact hit. The Marathi and
+	substring passes exist for records written before `village_name` became a
+	Link and still carrying a free-text name.
+	"""
+	if village_code:
+		by_number = frappe.db.get_value(
+			"Village Profile", {"village_number": village_code}, "name"
+		)
+		if by_number:
+			return by_number
+
+	if not village_name:
+		return ""
+
+	village_name = village_name.strip()
+	if frappe.db.exists("Village Profile", village_name):
+		return village_name
+
+	by_marathi = frappe.db.get_value(
+		"Village Profile", {"village_name_marathi": village_name}, "name"
+	)
+	if by_marathi:
+		return by_marathi
+
+	target = village_name.lower()
+	for vp in frappe.get_all("Village Profile", pluck="name"):
+		known = vp.lower()
+		if known == target or known in target or target in known:
+			return vp
+
+	return ""
 
 
 def get_census_matches_helper(
@@ -519,13 +500,7 @@ def get_census_matches_helper(
 	patient_father = name_parts[1].lower() if len(name_parts) > 1 else ""
 	patient_last = name_parts[-1].lower() if len(name_parts) > 2 else ""
 
-	# Determine target census village name
-	census_vname = MARATHI_TO_CENSUS_VILLAGE.get(village_name, "")
-	if not census_vname and village_name:
-		for cv in CENSUS_VILLAGE_LIST:
-			if cv.lower() in village_name.lower() or village_name.lower() in cv.lower():
-				census_vname = cv
-				break
+	census_vname = resolve_census_village(village_code, village_name)
 
 	# Fetch candidate members matching first name
 	query = """
