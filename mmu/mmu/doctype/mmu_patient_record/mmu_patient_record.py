@@ -3,6 +3,7 @@
 
 import frappe
 from frappe import _
+from referral.census_matching import get_census_matches
 import datetime
 from dateutil.relativedelta import relativedelta
 import json
@@ -440,61 +441,42 @@ class MMUPatientRecord(Document):
 			pass
 
 
-MARATHI_TO_CENSUS_VILLAGE = {
-	"राजोली": "Rajoli",
-	"कन्‍हाळटोला सालेभट्टी": "Kanhalatola (Salebhatti)",
-	"तोडे": "Tode",
-	"गातापेडी": "Gatapedi",
-	"पांढरसडा": "Pandharsada",
-	"फाशीटोला": "Fashitola",
-	"कन्‍हाळगांव": "Kanhalgaon",
-	"दुसानटोला": "Dusantola",
-	"मोहली टोला": "Mohli Tola",
-	"भुरानटोला": "Bhurantola",
-	"मिचगांव बु": "Michgaon Bu",
-	"गुजनवाडी": "Gujanwadi",
-	"मासरगाटा": "Masargata",
-	"बोरी": "Bori",
-	"निमनवाडा": "Nimnawada",
-	"मिचटोला": "Michtola",
-	"सालईटोला": "Salaaitola",
-	"सिंगापूर": "Singapur",
-	"काकडयेली": "Kakadyeli",
-	"लेखा": "Lekha",
-	"दुधमाळा": "Dudhamala",
-	"मोहली": "Mohli Tola",
-	"मेंढाटोला": "Mendha",
-	"गट्टेपायली": "Gattepayli",
-	"होरेकसा": "Horeksa",
-	"महावाडा गिरोला": "Mahawada",
-	"गिरोला": "Girola",
-	"उदेगांव": "Udegaon",
-	"परसवाडी": "Parsawadi",
-	"मेंढा": "Mendha",
-	"येरंडी": "Yerandi",
-	"कुसुमटोला": "Kusumtola",
-	"रेंगाटोला": "Rengatola",
-	"टविटोला": "Tavitola",
-	"गट्टानेली": "Gattanelli",
-	"मुंजालगोंदी": "Munjalgondi",
-	"माळंदा": "Malanda",
-	"पवनी": "Pavni",
-	"कोवानटोला": "Kowantola",
-	"दराची - चव्‍हेला": "Darachi (Chavhela)",
-	"वडगाव चिचोली": "Vadgaon (Chicholi)",
-	"वाघभुमी": "Waghbhumi",
-	"खरकाडी": "Kharkadi",
-	"मरकेगांव तुकुम": "Markegaon (Tukum)",
-}
+def resolve_census_village(village_code: int = 0, village_name: str | None = None) -> str:
+	"""
+	Return the `Village Profile` name that `Census Household.village` would hold.
 
-CENSUS_VILLAGE_LIST = [
-	'Bhurantola', 'Bori', 'Darachi (Chavhela)', 'Dudhamala', 'Dusantola', 'Fashitola', 'Gatapedi',
-	'Gattanelli', 'Gattepayli', 'Girola', 'Gujanwadi', 'Horeksa', 'Kakadyeli', 'Kanhalatola (Salebhatti)',
-	'Kanhalgaon', 'Kharkadi', 'Kowantola', 'Kusumtola', 'Lekha', 'Mahawada', 'Malanda', 'Markegaon (Tukum)',
-	'Masargata', 'Mendha', 'Michgaon Bu', 'Michtola', 'Mohli Tola', 'Munjalgondi', 'Nimnawada',
-	'Pandharsada', 'Parsawadi', 'Pavni', 'Rajoli', 'Rengatola', 'Salaaitola', 'Singapur', 'Tavitola',
-	'Tode', 'Udegaon', 'Vadgaon (Chicholi)', 'Waghbhumi', 'Yerandi'
-]
+	Both `MMU Patient Record.village_name` and `Census Household.village` link to
+	`Village Profile`, so the usual case is an exact hit. The Marathi and
+	substring passes exist for records written before `village_name` became a
+	Link and still carrying a free-text name.
+	"""
+	if village_code:
+		by_number = frappe.db.get_value(
+			"Village Profile", {"village_number": village_code}, "name"
+		)
+		if by_number:
+			return by_number
+
+	if not village_name:
+		return ""
+
+	village_name = village_name.strip()
+	if frappe.db.exists("Village Profile", village_name):
+		return village_name
+
+	by_marathi = frappe.db.get_value(
+		"Village Profile", {"village_name_marathi": village_name}, "name"
+	)
+	if by_marathi:
+		return by_marathi
+
+	target = village_name.lower()
+	for vp in frappe.get_all("Village Profile", pluck="name"):
+		known = vp.lower()
+		if known == target or known in target or target in known:
+			return vp
+
+	return ""
 
 
 def get_census_matches_helper(
@@ -505,136 +487,18 @@ def get_census_matches_helper(
 	patient_age: int | float = 0
 ) -> list:
 	"""
-	Helper function to find Census Family Member records matching given criteria.
-	Cross-references MMU patient details with Census Household database.
+	Find Census Family Member records matching given criteria.
+
+	The matching itself lives in the referral app, which owns the census
+	doctypes, so MMU and referral score a patient the same way. This wrapper
+	only resolves the village first.
 	"""
-	if not patient_name:
-		return []
-
-	name_parts = patient_name.strip().split()
-	if not name_parts:
-		return []
-
-	patient_first = name_parts[0].lower()
-	patient_father = name_parts[1].lower() if len(name_parts) > 1 else ""
-	patient_last = name_parts[-1].lower() if len(name_parts) > 2 else ""
-
-	# Determine target census village name
-	census_vname = MARATHI_TO_CENSUS_VILLAGE.get(village_name, "")
-	if not census_vname and village_name:
-		for cv in CENSUS_VILLAGE_LIST:
-			if cv.lower() in village_name.lower() or village_name.lower() in cv.lower():
-				census_vname = cv
-				break
-
-	# Fetch candidate members matching first name
-	query = """
-		SELECT
-			cfm.name,
-			cfm.identification_number,
-			cfm.member_name,
-			cfm.age,
-			cfm.gender,
-			cfm.parent as household,
-			ch.village,
-			ch.village_number,
-			ch.caste_of_head
-		FROM `tabCensus Family Member` cfm
-		JOIN `tabCensus Household` ch ON cfm.parent = ch.name
-		WHERE cfm.member_name LIKE %(name_query)s
-	"""
-	candidates = frappe.db.sql(query, {"name_query": f"%{patient_first}%"}, as_dict=True)
-
-	p_age = int(patient_age or 0)
-	results = []
-
-	for c in candidates:
-		m_name = (c.member_name or "").lower()
-		m_parts = m_name.split()
-		m_first = m_parts[0] if m_parts else ""
-		m_father = m_parts[1] if len(m_parts) > 1 else ""
-		m_last = m_parts[-1] if len(m_parts) > 2 else ""
-
-		# First name must match
-		if not (m_first == patient_first or m_first.startswith(patient_first) or patient_first.startswith(m_first)):
-			continue
-
-		score = 0.0
-
-		# Village matching (40 pts)
-		same_village = False
-		if census_vname and c.village and (census_vname.lower() == c.village.lower() or census_vname.lower() in c.village.lower() or c.village.lower() in census_vname.lower()):
-			same_village = True
-			score += 40.0
-		elif not census_vname and village_name and c.village and village_name.lower() in c.village.lower():
-			same_village = True
-			score += 40.0
-
-		# First name match (20 pts)
-		if m_first == patient_first:
-			score += 20.0
-		else:
-			score += 10.0
-
-		# Father/Middle name match (20 pts)
-		if patient_father:
-			if m_father == patient_father:
-				score += 20.0
-			elif m_father and (m_father.startswith(patient_father) or patient_father.startswith(m_father)):
-				score += 15.0
-			elif patient_father in m_name:
-				score += 10.0
-
-		# Last name match (10 pts)
-		if patient_last:
-			if m_last == patient_last:
-				score += 10.0
-			elif patient_last in m_name:
-				score += 5.0
-		elif not patient_last and patient_father:
-			if patient_father in m_parts:
-				score += 10.0
-
-		# Age match (10 pts)
-		c_age = int(c.age or 0)
-		if p_age > 0 and c_age > 0:
-			age_diff = abs(p_age - c_age)
-			if age_diff == 0:
-				score += 10.0
-			elif age_diff <= 2:
-				score += 8.0
-			elif age_diff <= 5:
-				score += 5.0
-
-		# Exact match bonus: same village + exact full name
-		if same_village and m_name == patient_name.strip().lower():
-			score = 100.0
-
-		score = min(100.0, score)
-
-		# Gender display
-		gender_display = "Male" if str(c.gender) == "1" else ("Female" if str(c.gender) == "2" else (c.gender or ""))
-
-		id_num = c.identification_number or 1
-		member_id = f"{c.household}-{id_num}"
-
-		if score >= 40.0 or same_village:
-			results.append({
-				"household": c.household,
-				"member_id": member_id,
-				"identification_number": id_num,
-				"member_name": c.member_name,
-				"member_first_name": m_first.title(),
-				"member_father_name": m_father.title(),
-				"age": c.age or 0,
-				"gender": gender_display,
-				"village": c.village or "",
-				"confidence": round(score, 1),
-				"caste": c.caste_of_head or "",
-			})
-
-	results.sort(key=lambda x: x["confidence"], reverse=True)
-	return results
+	return get_census_matches(
+		patient_name=patient_name,
+		village=resolve_census_village(village_code, village_name),
+		gender=patient_sex,
+		age=int(patient_age or 0),
+	)
 
 
 def check_mmu_permission(action: str = "read") -> str | None:
